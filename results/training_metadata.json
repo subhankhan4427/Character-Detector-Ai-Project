@@ -1,0 +1,14 @@
+{
+  "dataset": "EMNIST Balanced",
+  "train_count": 101520,
+  "validation_count": 11280,
+  "held_out_test_count": 18800,
+  "seed": 42,
+  "baseline": "SGD logistic regression on flattened 28x28 pixels",
+  "model": "Two-convolution CNN",
+  "baseline_validation": {
+    "accuracy": 0.6450354609929078,
+    "macro_f1": 0.6426754855903324
+  },
+  "best_cnn_validation_accuracy": 0.8669326241134752
+}

@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+data/raw/
+data/processed/
+data/private/
+.chrome-qa*/
+report/*.aux
+report/*.log
+report/*.xdv
+report/fonts/
+report/qa/
+dist/

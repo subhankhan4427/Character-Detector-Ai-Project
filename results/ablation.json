@@ -1,0 +1,26 @@
+{
+  "comparison": "Training data size, same CNN and epoch budget",
+  "reduced_train_count": 25380,
+  "full_train_count": 101520,
+  "validation_count": 11280,
+  "reduced_best_validation_accuracy": 0.8110815602836879,
+  "full_best_validation_accuracy": 0.8669326241134752,
+  "reduced_history": [
+    {
+      "epoch": 1,
+      "validation_accuracy": 0.6609929078014184
+    },
+    {
+      "epoch": 2,
+      "validation_accuracy": 0.749645390070922
+    },
+    {
+      "epoch": 3,
+      "validation_accuracy": 0.788563829787234
+    },
+    {
+      "epoch": 4,
+      "validation_accuracy": 0.8110815602836879
+    }
+  ]
+}

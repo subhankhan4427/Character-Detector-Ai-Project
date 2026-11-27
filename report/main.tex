@@ -1,0 +1,158 @@
+\documentclass[conference,letterpaper,10pt]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{fontspec}
+\setmainfont{times.ttf}[Path=fonts/,BoldFont=timesbd.ttf,ItalicFont=timesi.ttf,BoldItalicFont=timesbi.ttf]
+\title{InkLens: Recognition of Handwritten Letters and Digits with a Compact Convolutional Network}
+\author{\IEEEauthorblockN{Muhammad Subhan Khan\IEEEauthorrefmark{1} and Talha Fawwad\IEEEauthorrefmark{2}}
+\IEEEauthorblockA{Department of Computer Science, Bahria University, Islamabad, Pakistan\\
+\IEEEauthorrefmark{1}01-134242-118 \quad \IEEEauthorrefmark{2}01-134242-128\\
+GitHub: \url{https://github.com/subhankhan4427/Character-Detector-Ai-Project}}}
+\begin{document}
+\maketitle
+\begin{abstract}
+Handwritten characters remain difficult for deterministic image rules because the same letter or digit can vary in stroke width, slant, and shape between writers. This paper presents InkLens, a local application that recognizes one isolated handwritten letter or digit from a browser drawing or uploaded image. The system converts an input to a centered $28\times28$ grayscale image and applies a compact convolutional neural network (CNN) trained on the 47-class EMNIST Balanced dataset. To measure whether learned spatial features help, we train a logistic-regression baseline on flattened pixels using the same training examples and evaluate both models on the official held-out test split. We report accuracy and macro-averaged F1, a confusion matrix, example errors, and a controlled comparison of full and reduced training-data sizes. The browser interface displays the best prediction and the exact image supplied to the classifier. A second candidate appears when the best score is below 70\%, and additional guesses can be revealed on request. The user can also restrict predictions to digits or letters when that type is known. The work addresses isolated-character recognition rather than word transcription. Its principal limitations are visually similar character classes, merged case labels in EMNIST Balanced, and differences between scanned training images and characters drawn on a screen. The project includes the dataset preparation, training, evaluation, and local serving code needed to reproduce the results.
+\end{abstract}
+\begin{IEEEkeywords}
+handwriting recognition, EMNIST, convolutional neural network, character classification, computer vision
+\end{IEEEkeywords}
+
+\section{Introduction}
+Handwritten text still appears in forms, notes, and short annotations. Converting such material to searchable digital text begins with identifying individual symbols. Even in the restricted setting of a single isolated character, a fixed template is unreliable: writers change the angle, size, spacing, and stroke shape of the same character. Some classes, such as zero and the letter O, are intrinsically similar. The challenge is therefore to learn from many labeled examples rather than define one exact geometric rule for each label. Earlier document-recognition research made the same distinction between recognition and the additional tasks of locating and separating characters in full documents \cite{lecun1998}.
+
+A non-learning alternative could compute a few hand-written rules for stroke count, width, or intersections and choose a symbol from those rules. Such a system can be simple to explain, but it requires an author to anticipate the many valid ways people draw each symbol. A learned image classifier instead adjusts its parameters from examples and can combine local edges and curves. This advantage does not remove the need for careful input preparation: if a character is cropped badly, a stronger classifier may still receive the wrong evidence. Our system therefore exposes its processed image in the interface rather than treating preprocessing as an invisible implementation detail.
+
+InkLens focuses on the first of those tasks. A user draws or uploads one character, the application preprocesses it, and a trained model returns the most likely labels. We use the EMNIST Balanced split because it provides a reproducible benchmark with digits and letters in one dataset. NIST describes this split as 131,600 images in 47 balanced classes \cite{nist,cohen2017}. The labels include all ten digits and letters, although some upper- and lower-case forms share classes. This makes it a more suitable first benchmark for the requested alphanumeric task than the digit-only MNIST dataset.
+
+Our objectives are testable: (1) produce a local system that accepts a single drawn or uploaded character, (2) train a compact CNN and a linear baseline on an identical training partition, (3) compare their accuracy and macro F1 on an untouched official test partition, and (4) identify common confusions and the effect of training-data quantity. The first objective is verified with the running browser demo; the remaining objectives use saved evaluation outputs.
+
+The contributions of this project are:
+\begin{itemize}
+\item a complete path from the official compressed EMNIST files to a local prediction interface;
+\item a reproducible comparison of a spatial CNN with a flattened-pixel logistic baseline;
+\item test-set metrics, a confusion matrix, and visible error examples; and
+\item a data-size comparison that examines a practical design choice without changing the test set.
+\end{itemize}
+
+Section II groups relevant methods and datasets. Section III explains the data, architecture, implementation, and evaluation protocol. Section IV presents measured results, errors, limitations, and the conclusion.
+
+\section{Literature Review}
+\textit{Classical and early hierarchical approaches.} Fukushima's neocognitron introduced a hierarchical visual model designed to tolerate position changes \cite{fukushima1980}. Linear classifiers trained by stochastic gradient descent remain useful as inexpensive baselines for large labeled datasets \cite{bottou2010,pedregosa2011}. A linear decision rule is interpretable and fast, but when supplied raw, flattened pixels it does not explicitly preserve the two-dimensional neighborhood structure of strokes. This motivates the linear baseline in our experiment: it establishes how much performance is possible without convolution.
+
+\textit{Convolutional recognition.} LeCun \textit{et al.} showed how convolutional networks could learn visual features for handwritten character tasks, and described the wider document pipeline in which recognition is only one stage \cite{lecun1998}. Simard \textit{et al.} reported that larger and distorted training sets and convolutional architecture were especially useful in visual document analysis \cite{simard2003}. Cire\c{s}an \textit{et al.} studied high-performance CNNs and later multi-column ensembles on image benchmarks including MNIST \cite{ciresan2011,ciresan2012}. Their reported low digit error rates show the potential of deeper and combined models, but their digit-only results cannot be directly compared with 47-class EMNIST accuracy. Much deeper residual networks provide another path to strong recognition, though their scale is unnecessary for our local CPU demonstration \cite{he2016}.
+
+\textit{Dataset and reproducibility.} Cohen \textit{et al.} extended the MNIST-style format to handwritten letters and digits using NIST source images \cite{cohen2017}. NIST publishes several EMNIST splits with different class definitions; the Balanced split trades the full 62 case-sensitive classes for 47 balanced classes \cite{nist}. PyTorch supplies the training framework used for our compact CNN \cite{paszke2019}, while scikit-learn provides the linear classifier and evaluation measures \cite{pedregosa2011}. These are implementation systems, rather than claims that either library itself improves recognition.
+
+\begin{table*}[t]
+\centering\caption{Related work grouped by approach. Results from different datasets are not directly comparable.}\label{tab:related}
+\scriptsize\begin{tabular}{p{1.0in}p{1.3in}p{0.9in}p{1.45in}p{1.45in}}
+\toprule
+Work & Method or contribution & Dataset & Reported result or role & Limitation for this project\\\midrule
+Fukushima \cite{fukushima1980} & Hierarchical visual model & Pattern examples & Shift-tolerant recognition architecture & Predates this supervised EMNIST task\\
+LeCun \textit{et al.} \cite{lecun1998} & Gradient-trained CNN & Handwritten digits & CNNs outperform several compared methods & Broader document pipeline remains needed\\
+Simard \textit{et al.} \cite{simard2003} & CNN and distorted training images & MNIST digits & Demonstrates benefit of data quantity and CNNs & Digit-only benchmark\\
+Cire\c{s}an \textit{et al.} \cite{ciresan2011} & GPU-trained CNN & MNIST digits & Reports 0.35\% test error & More compute than local CPU demo\\
+Cire\c{s}an \textit{et al.} \cite{ciresan2012} & Multi-column ensemble & MNIST and others & Reports improvement from combining columns & Ensemble complexity and digit-only comparison\\
+Cohen \textit{et al.} \cite{cohen2017} & Extended character benchmark & EMNIST & Provides letter and digit task variants & Merged labels in Balanced split\\
+He \textit{et al.} \cite{he2016} & Residual deep network & ImageNet and CIFAR-10 & Eases optimization of very deep networks & Different datasets and larger model\\
+Bottou \cite{bottou2010} & Stochastic-gradient learning & Large-scale ML & Efficient training method for linear baseline & No learned spatial filters\\\bottomrule
+\end{tabular}
+\end{table*}
+
+The gap addressed here is practical rather than a new state-of-the-art classifier: the project connects an alphanumeric benchmark, a low-cost baseline, a compact trained CNN, and a usable local interface, then evaluates the exact model used by that interface. It also makes the boundary between character recognition and word reading explicit.
+
+The studies in Table~\ref{tab:related} answer different questions. The early hierarchical and convolutional work explains why spatial structure matters; the large CNN and ensemble studies show what can be achieved with more computation on digit benchmarks; the EMNIST work supplies a broader evaluation setting. Those results motivate our architecture but cannot be copied into our Results section as if they measured the same dataset. In particular, a model tested on ten MNIST digits solves a narrower classification problem than a model tested on 47 EMNIST classes. The table therefore preserves each study's dataset and states limitations alongside reported outcomes.
+
+The local deployment context also affects method choice. An ensemble or large residual model could increase training and inference cost and complicate a short classroom demonstration. A compact CNN is sufficient to test whether convolution helps compared with the simpler flattened-pixel baseline. We do not claim that the compact design is optimal. The comparison is intended to be reproducible on modest hardware, and it reports the tradeoff between a measurable gain and implementation complexity. Later work could compare larger architectures under the same split and compute budget. The current experiment first establishes a dependable end-to-end reference point.
+
+\section{Methodology}
+\textit{System architecture.} Fig.~\ref{fig:architecture} gives the data path. The training path reads official EMNIST files, builds fixed partitions, fits two models, and saves the selected CNN. The inference path accepts one drawing or upload, converts it to grayscale, crops the visible ink, scales the longest side to 20 pixels, centers it on a black $28\times28$ field, and sends the resulting tensor through the selected CNN. The application can restrict the candidate classes to digits or letters when the user knows the type. It returns the best class with its softmax score and a second candidate when the best score is below 70\%. The displayed 28-pixel image helps the user see whether preprocessing removed, inverted, or cropped important strokes.
+
+\begin{figure}[t]\centering
+\fbox{\begin{minipage}{.91\columnwidth}\centering\small
+Drawing or image upload $\longrightarrow$ grayscale and ink crop\\[4pt]
+$\downarrow$\\[3pt]
+Aspect-preserving resize and 28$\times$28 centering\\[4pt]
+$\downarrow$\\[3pt]
+Two-convolution CNN $\longrightarrow$ best label; optional second label\\[4pt]
+$\downarrow$\\[3pt]
+Local browser result and processed-image preview
+\end{minipage}}
+\caption{Labeled inference architecture and data flow. Training uses the official EMNIST split and saves the CNN checkpoint before this path runs.}\label{fig:architecture}
+\end{figure}
+
+\textit{Data and preprocessing.} EMNIST Balanced has 112,800 official training images and 18,800 official test images, each $28\times28$ grayscale pixels \cite{nist,cohen2017}. We parse the NIST gzip/IDX files directly and use the accompanying mapping file rather than hard-code class IDs. The IDX image axes are transposed into upright viewing orientation. From the official training split, a stratified 10\% (11,280 images) is held out for model selection, leaving 101,520 for fitting. No official test examples are used in training or selection. Pixel intensities are scaled to $[0,1]$ for both models. We do not augment or synthetically clean the benchmark images in the main comparison. The browser's crop-and-center step addresses the different dimensions of user uploads; this deployment preprocessing can cause a domain mismatch with the scanned benchmark images.
+
+There are exactly 400 test examples per class in this split. That balance makes macro F1 and overall accuracy easier to compare, but the two quantities still measure different aspects of error. Accuracy weights every image equally, while macro F1 gives each label equal weight after combining that label's precision and recall. We use stratification so the validation portion retains representation from every class. The fixed seed, official test partition, and saved label mapping make the experiments repeatable; they do not guarantee identical numerical outcomes across every library or hardware version. The README pins the project dependencies and documents the commands used in this run.
+
+The inference transformation is deliberately separate from the benchmark preprocessing. The uploaded image may have a white or black background; a mean-intensity check selects inversion for a light background. The image is then contrast-stretched, and a threshold finds its visible ink bounding box. The crop is resized without changing its aspect ratio and placed in the center of a black $28\times28$ canvas. This sequence makes a wide range of canvas and file dimensions acceptable, but the threshold may remove a very faint stroke or include surrounding marks. An empty crop produces a clear error instead of a fabricated prediction. We inspect the displayed normalized image when troubleshooting such cases.
+
+\textit{Baseline and CNN.} The baseline is scikit-learn's stochastic-gradient logistic classifier, trained on a vector of 784 normalized pixel values for each image. It uses log loss, an $L_2$ regularization parameter of $10^{-4}$, at most 15 optimization passes, and random seed 42. Because each input pixel is treated as a separate feature, this model offers a meaningful computationally simple comparison.
+
+The CNN has two $3\times3$ convolutions (32 then 64 channels), each followed by a rectified linear unit and $2\times2$ max pooling. Flattened features pass through a 128-unit dense layer and a 47-unit output layer. Cross-entropy is minimized with Adam at learning rate 0.001, batch size 256, for four epochs \cite{kingma2015}. We keep the checkpoint with the highest validation accuracy. The architecture is intentionally small enough for CPU training and inference; it does not use a pre-trained external model. The same class mapping is saved in the checkpoint to prevent labels from drifting between training and serving.
+
+Convolution preserves local relationships: a filter is applied across the image to detect patterns regardless of their exact position. Pooling then reduces the spatial resolution from $28\times28$ to $14\times14$ and then $7\times7$, allowing the dense layer to combine detected features. The output layer produces 47 logits, one for each mapped class. During training, cross-entropy penalizes low scores for the correct class. At inference, softmax converts these logits to nonnegative scores that sum to one, and the highest-scoring label is displayed. A second label appears automatically only below the 70\% display threshold; further guesses are available on request. Type-specific scores are recomputed over the selected classes, so they are not directly comparable with unrestricted scores. We do not use a confidence threshold to reject uncertain images because the scores were not calibrated or validated for such a decision. The interface presents them as model scores rather than guarantees.
+
+\textit{Implementation and reproducibility.} Python 3.13 is used with NumPy, PyTorch, scikit-learn, Pillow, Matplotlib, and Flask. Development and CPU training were performed on an Intel Core i7-7700HQ computer with 16 GB RAM. The repository separates downloading and parsing (\texttt{data\_utils.py}), model definition (\texttt{character\_model.py}), training (\texttt{train.py}), test evaluation (\texttt{evaluate.py}), data-size comparison (\texttt{ablation.py}), and serving (\texttt{app.py}). The README lists exact commands. The final code ZIP contains the trained checkpoint, baseline, and result artifacts; raw NIST data can be fetched using the documented source link.
+
+\textit{Evaluation plan.} Both models are measured on the same official 18,800-image test split. Accuracy is the proportion of exact 47-class matches. Macro F1 is the arithmetic mean of each class's F1 score, so performance on less frequent or difficult classes remains visible even when total accuracy is high. We also inspect the confusion matrix and example errors. The data-size comparison retrains the same CNN with a stratified 25\% of the fitting partition, preserving the validation partition and epoch budget. This isolates the effect of training-data amount while leaving the official test set untouched. It is a controlled comparison, not a claim about all possible model or augmentation choices.
+
+For a confusion matrix, row $i$ counts test images whose true class is $i$, and column $j$ counts predictions of class $j$. A strong diagonal indicates correct classifications; off-diagonal cells identify which pairs the model confuses. We save both this complete matrix and a grid of incorrectly predicted images. The latter reveals whether a mistake is visually understandable and whether our preprocessing creates an unusual appearance. Automated metrics alone cannot show that distinction. The browser test checks that the Flask endpoint loads the saved model, accepts an image, and returns ranked labels, but it is not treated as a substitute for the held-out dataset evaluation.
+
+\section{Results}
+\begin{figure*}[t]\centering\includegraphics[width=.78\textwidth]{../results/confusion_matrix.png}
+\caption{Confusion matrix for the selected CNN on all official test images. Grayscale intensity remains interpretable when printed without color.}\label{fig:confusion}\end{figure*}
+
+\textit{Baseline and held-out test.} Table~\ref{tab:results} reports the measured scores from \texttt{results/test\_metrics.json}. The CNN improved validation accuracy across its four epochs; Fig.~\ref{fig:curve} plots that trajectory. The result demonstrates the value of learned spatial features in this particular implementation. The test score is reported only after choosing the CNN checkpoint on validation data. Since the models differ in architecture and training algorithm, the difference should not be attributed to one layer alone.
+
+The baseline achieved 64.55\% test accuracy, while the CNN achieved 86.36\%, a difference of 21.81 percentage points. Macro F1 increased from 64.24\% to 86.23\%. These figures are specific to the official EMNIST Balanced split and the stated preprocessing and training settings. They are not estimates of performance on every handwriting source. A classroom demonstration with a few drawings is useful for showing the system, but it is too small and too user-dependent to replace the 18,800-example test result. The baseline's validation accuracy was 64.50\% and the CNN's best validation accuracy was 86.69\%, consistent with the direction of the held-out result.
+
+\begin{table}[t]\centering\caption{Official EMNIST Balanced test results (18,800 images).}\label{tab:results}
+\begin{tabular}{lcc}\toprule Model & Accuracy & Macro F1\\\midrule
+Linear logistic baseline & 64.55\% & 64.24\%\\
+Two-convolution CNN & 86.36\% & 86.23\%\\\bottomrule\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering\includegraphics[width=.95\columnwidth]{../results/learning_curve.png}
+\caption{Validation accuracy by training epoch. The best checkpoint is used for the final test.}\label{fig:curve}\end{figure}
+
+\textit{Training-data comparison.} Table~\ref{tab:ablation} holds the architecture, optimizer, validation images, and four-epoch budget fixed. Only the number of fitting images changes. The comparison establishes whether using the full available training data helped this network in our run. It cannot establish that further data would always help or that four epochs are optimal for both sizes.
+
+The reduced model used 25,380 labeled images and reached 81.11\% validation accuracy. Using all 101,520 fitting images increased that to 86.69\%, a 5.58-point gain. This result supports retaining the full training partition for the final model. A lower-data model may require a different number of epochs or stronger augmentation, so the measured difference should be read as the outcome of the fixed-budget experiment rather than a general law. The reduced model was never selected for the final test. The official test result in Table~\ref{tab:results} belongs to the validation-selected full-data CNN.
+
+\begin{table}[t]\centering\caption{Controlled data-size comparison on the same validation split.}\label{tab:ablation}
+\begin{tabular}{lcc}\toprule Training portion & Images & Best validation accuracy\\\midrule
+25\% & 25,380 & 81.11\%\\
+100\% & 101,520 & 86.69\%\\\bottomrule\end{tabular}
+\end{table}
+
+\textit{Error analysis.} Fig.~\ref{fig:confusion} shows the complete test confusion matrix and Fig.~\ref{fig:errors} shows incorrectly classified examples. Errors should be interpreted using the actual image: some strokes are faint, cropped, or genuinely ambiguous. In the 47-class split, upper- and lower-case forms are not all distinct, so a capitalization difference is sometimes a property of the dataset mapping rather than an isolated model error. The browser introduces another risk: a mouse-drawn character may be thicker or more regular than the scanned EMNIST samples. The interface displays its normalized input precisely because a bad crop or color inversion can also produce a wrong prediction. A softmax value is a ranking score and has not been calibrated as a probability of correctness.
+
+The strongest confusions follow plausible visual similarities. Among 400 true F images, 204 were predicted as lower-case f; 197 of 400 L images were predicted as the digit 1. The model also confused I with 1 on 121 images, zero with O on 114 images, and O with zero on 110 images. These are counts from the saved test predictions, not qualitative guesses from the example grid. The class-level F1 scores reflect the difficulty: L was 49.09\% and F was 56.70\%, compared with 98.11\% for W. Some image pairs may be intrinsically ambiguous at $28\times28$ resolution. More complex models could help, but a case distinction between nearly identical shapes may also need contextual information that a single isolated crop does not contain.
+
+\begin{figure}[H]\centering\includegraphics[width=.90\columnwidth]{../results/error_examples.png}
+\caption{Twenty-five incorrectly classified test images; titles show true $\rightarrow$ predicted label.}\label{fig:errors}\end{figure}
+
+We also checked the serving path with a held-out handwritten A image. The endpoint loaded the checkpoint, returned HTTP 200, and ranked A first at 92.8\% model score. This confirms that the saved model is connected to the application and that the upload route works. It is one integration check, not an independent accuracy estimate. The local interface was inspected at desktop size and includes a visible drawing area, upload control, normalized-image preview, and result panel. A crop of a hand-drawn 8 screenshot provided a useful deployment diagnostic: unrestricted prediction ranked B first at 77.5\%, while Digits only ranked 8 first at 89.1\%. These scores use different candidate sets and should not be compared as if they were calibrated probabilities. The model remains usable without an external AI service because all inference runs locally after installing the listed Python dependencies.
+
+The main limitation is scope: InkLens recognizes an isolated symbol, not a word or document. Word recognition would require locating and segmenting characters or training a sequence model, with a new dataset and evaluation protocol. Within the present scope, the compact CNN, fixed split, baseline, and error inspection provide a reproducible answer to whether local alphanumeric recognition is feasible. A useful next step is to collect a small, separately labeled set of characters drawn in the browser and measure the domain gap before attempting word-level recognition.
+
+\begin{thebibliography}{00}
+\bibitem{fukushima1980} K. Fukushima, ``Neocognitron: A self-organizing neural network model for a mechanism of pattern recognition unaffected by shift in position,'' \textit{Biological Cybernetics}, vol. 36, pp. 193--202, 1980.
+\bibitem{lecun1998} Y. LeCun, L. Bottou, Y. Bengio, and P. Haffner, ``Gradient-based learning applied to document recognition,'' \textit{Proceedings of the IEEE}, vol. 86, no. 11, pp. 2278--2324, 1998.
+\bibitem{simard2003} P. Y. Simard, D. Steinkraus, and J. C. Platt, ``Best practices for convolutional neural networks applied to visual document analysis,'' in \textit{Proc. ICDAR}, 2003.
+\bibitem{bottou2010} L. Bottou, ``Large-scale machine learning with stochastic gradient descent,'' in \textit{Proc. COMPSTAT}, pp. 177--187, 2010.
+\bibitem{ciresan2011} D. Cire\c{s}an, U. Meier, J. Masci, L. M. Gambardella, and J. Schmidhuber, ``Flexible, high performance convolutional neural networks for image classification,'' in \textit{Proc. IJCAI}, 2011.
+\bibitem{ciresan2012} D. Cire\c{s}an, U. Meier, and J. Schmidhuber, ``Multi-column deep neural networks for image classification,'' in \textit{Proc. CVPR}, 2012.
+\bibitem{cohen2017} G. Cohen, S. Afshar, J. Tapson, and A. van Schaik, ``EMNIST: An extension of MNIST to handwritten letters,'' in \textit{Proc. IJCNN}, 2017.
+\bibitem{pedregosa2011} F. Pedregosa \textit{et al.}, ``Scikit-learn: Machine learning in Python,'' \textit{Journal of Machine Learning Research}, vol. 12, pp. 2825--2830, 2011.
+\bibitem{kingma2015} D. P. Kingma and J. Ba, ``Adam: A method for stochastic optimization,'' in \textit{Proc. ICLR}, 2015.
+\bibitem{he2016} K. He, X. Zhang, S. Ren, and J. Sun, ``Deep residual learning for image recognition,'' in \textit{Proc. CVPR}, 2016.
+\bibitem{paszke2019} A. Paszke \textit{et al.}, ``PyTorch: An imperative style, high-performance deep learning library,'' in \textit{Advances in Neural Information Processing Systems}, 2019.
+\bibitem{nist} National Institute of Standards and Technology, ``The EMNIST Dataset.'' [Online]. Available: \url{https://www.nist.gov/itl/products-and-services/emnist-dataset}. Accessed: Nov. 27, 2026.
+\end{thebibliography}
+\end{document}

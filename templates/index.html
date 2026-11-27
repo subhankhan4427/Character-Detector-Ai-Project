@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Handwritten Character Recognition</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar"><strong>Handwritten Character Recognition</strong></header>
+    <section class="intro"><h1>Recognize a handwritten letter or digit</h1><p>Draw one character or upload an image. Choose its type if you know it.</p></section>
+
+    <section class="workspace" aria-label="Character recognition workspace">
+      <div class="card draw-card">
+        <div class="card-head"><h2>Input</h2><p>Draw one character</p></div>
+        <label class="type-label" for="category">Character type</label>
+        <select id="category" class="category-select"><option value="all">Letters and digits</option><option value="digit">Digits only</option><option value="letter">Letters only</option></select>
+        <div class="canvas-frame"><canvas id="drawing" width="360" height="360" aria-label="Drawing canvas"></canvas><div class="canvas-hint" id="canvasHint">Draw here</div></div>
+        <div class="actions">
+          <button id="clearBtn" type="button" class="button secondary">Clear</button>
+          <label class="button secondary upload">Upload image<input id="uploadInput" type="file" accept="image/*"></label>
+          <button id="predictBtn" type="button" class="button primary">Recognize</button>
+        </div>
+      </div>
+
+      <div class="card result-card">
+        <div class="card-head"><h2>Result</h2></div>
+        <div id="emptyResult" class="empty-result"><p>Draw or upload a character to see a result.</p></div>
+        <div id="result" class="result" hidden>
+          <div class="result-lead"><div><span class="overline">Best match</span><strong id="bestCharacter">—</strong><span id="bestConfidence" class="best-confidence"></span></div><img id="processedImage" alt="28 by 28 image seen by the model"></div>
+          <div id="predictionList" class="prediction-list"></div>
+          <button id="alternativesBtn" type="button" class="alternatives-button" hidden>Show other guesses</button>
+          <div id="alternativesList" class="prediction-list" hidden></div>
+          <p class="result-note">The preview shows the image used by the model. Results may be wrong, especially for similar-looking characters.</p>
+        </div>
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <footer>Single-character recognition using EMNIST Balanced. Built by Muhammad Subhan Khan and Talha Fawwad.</footer>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
